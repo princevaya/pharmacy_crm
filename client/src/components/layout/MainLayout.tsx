@@ -77,6 +77,12 @@ export function MainLayout({ children }: MainLayoutProps) {
             {!isLoading && isAuthenticated && user && (
               <>
                 <Link
+                  to="/upload-prescription"
+                  className="rounded-lg px-3 py-2 text-[#173B56] transition-colors hover:bg-[#F4F8FA] hover:text-[#159ED1]"
+                >
+                  Upload Rx
+                </Link>
+                <Link
                   to="/orders"
                   className="rounded-lg px-3 py-2 text-[#173B56] transition-colors hover:bg-[#F4F8FA] hover:text-[#159ED1]"
                 >
@@ -96,6 +102,12 @@ export function MainLayout({ children }: MainLayoutProps) {
                       className="rounded-lg border border-[#DCE8F0] px-3 py-2 text-[#173B56] hover:border-[#159ED1] hover:text-[#159ED1]"
                     >
                       Orders
+                    </Link>
+                    <Link
+                      to="/admin/prescriptions"
+                      className="rounded-lg border border-[#DCE8F0] px-3 py-2 text-[#173B56] hover:border-[#159ED1] hover:text-[#159ED1]"
+                    >
+                      Prescriptions
                     </Link>
                     <Link
                       to="/admin/inventory"

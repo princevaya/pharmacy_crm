@@ -2,12 +2,14 @@ import mongoose, { Schema, type Document, type Model } from "mongoose";
 import {
   ORDER_PAYMENT_METHODS,
   ORDER_PAYMENT_STATUSES,
+  ORDER_PRESCRIPTION_STATUSES,
   ORDER_STATUSES,
   type AdminOrderDto,
   type OrderBatchAllocationDto,
   type OrderItemDto,
   type OrderPaymentMethod,
   type OrderPaymentStatus,
+  type OrderPrescriptionStatus,
   type OrderStatus,
   type OrderStatusHistoryDto,
   type PublicOrderDto,
@@ -55,6 +57,10 @@ export interface OrderDocument extends Document {
   paymentMethod: OrderPaymentMethod;
   paymentStatus: OrderPaymentStatus;
   orderStatus: OrderStatus;
+  requiresPrescription: boolean;
+  prescriptionId: mongoose.Types.ObjectId | null;
+  prescriptionStatus: OrderPrescriptionStatus;
+  deliveryWithin15Km: boolean;
   items: OrderItemSubdoc[];
   subtotal: number;
   discountTotal: number;
@@ -270,6 +276,27 @@ const orderSchema = new Schema<OrderDocument>(
       default: "PENDING",
       required: true,
     },
+    requiresPrescription: {
+      type: Boolean,
+      default: false,
+      required: true,
+    },
+    prescriptionId: {
+      type: Schema.Types.ObjectId,
+      ref: "Prescription",
+      default: null,
+    },
+    prescriptionStatus: {
+      type: String,
+      enum: ORDER_PRESCRIPTION_STATUSES,
+      default: "NOT_REQUIRED",
+      required: true,
+    },
+    deliveryWithin15Km: {
+      type: Boolean,
+      default: true,
+      required: true,
+    },
     items: {
       type: [orderItemSchema],
       required: true,
@@ -400,6 +427,10 @@ export function toPublicOrderDto(doc: OrderDocument): PublicOrderDto {
     paymentMethod: doc.paymentMethod,
     paymentStatus: doc.paymentStatus,
     orderStatus: doc.orderStatus,
+    requiresPrescription: doc.requiresPrescription ?? false,
+    prescriptionId: doc.prescriptionId ? doc.prescriptionId.toString() : null,
+    prescriptionStatus: doc.prescriptionStatus ?? "NOT_REQUIRED",
+    deliveryWithin15Km: doc.deliveryWithin15Km ?? true,
     items: mapAdminItems(doc.items).map(
       ({ batchAllocations: _hidden, ...publicItem }) => publicItem
     ),

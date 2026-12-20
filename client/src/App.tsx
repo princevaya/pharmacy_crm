@@ -1,3 +1,4 @@
+import { Suspense, lazy } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { AdminRoute } from "./components/auth/AdminRoute";
 import { ProtectedRoute } from "./components/auth/ProtectedRoute";
@@ -5,13 +6,6 @@ import { MainLayout } from "./components/layout/MainLayout";
 import { AuthProvider } from "./context/AuthContext";
 import { CartProvider } from "./context/CartContext";
 import { AccountPage } from "./pages/AccountPage";
-import { AdminCategoriesPage } from "./pages/AdminCategoriesPage";
-import { AdminInventoryPage } from "./pages/AdminInventoryPage";
-import { AdminOrderDetailPage } from "./pages/AdminOrderDetailPage";
-import { AdminOrdersPage } from "./pages/AdminOrdersPage";
-import { AdminPage } from "./pages/AdminPage";
-import { AdminProductsPage } from "./pages/AdminProductsPage";
-import { AdminSettingsPage } from "./pages/AdminSettingsPage";
 import { CartPage } from "./pages/CartPage";
 import { CheckoutPage } from "./pages/CheckoutPage";
 import { HomePage } from "./pages/HomePage";
@@ -22,6 +16,54 @@ import { OrdersPage } from "./pages/OrdersPage";
 import { ProductDetailPage } from "./pages/ProductDetailPage";
 import { RegisterPage } from "./pages/RegisterPage";
 import { ShopPage } from "./pages/ShopPage";
+import { UploadPrescriptionPage } from "./pages/UploadPrescriptionPage";
+
+const AdminPage = lazy(() =>
+  import("./pages/AdminPage").then((m) => ({ default: m.AdminPage }))
+);
+const AdminProductsPage = lazy(() =>
+  import("./pages/AdminProductsPage").then((m) => ({
+    default: m.AdminProductsPage,
+  }))
+);
+const AdminCategoriesPage = lazy(() =>
+  import("./pages/AdminCategoriesPage").then((m) => ({
+    default: m.AdminCategoriesPage,
+  }))
+);
+const AdminInventoryPage = lazy(() =>
+  import("./pages/AdminInventoryPage").then((m) => ({
+    default: m.AdminInventoryPage,
+  }))
+);
+const AdminOrdersPage = lazy(() =>
+  import("./pages/AdminOrdersPage").then((m) => ({
+    default: m.AdminOrdersPage,
+  }))
+);
+const AdminOrderDetailPage = lazy(() =>
+  import("./pages/AdminOrderDetailPage").then((m) => ({
+    default: m.AdminOrderDetailPage,
+  }))
+);
+const AdminPrescriptionsPage = lazy(() =>
+  import("./pages/AdminPrescriptionsPage").then((m) => ({
+    default: m.AdminPrescriptionsPage,
+  }))
+);
+const AdminSettingsPage = lazy(() =>
+  import("./pages/AdminSettingsPage").then((m) => ({
+    default: m.AdminSettingsPage,
+  }))
+);
+
+function RouteLoader() {
+  return (
+    <div className="rounded-2xl border border-[#DCE8F0] bg-white p-12 text-center text-sm text-[#5E7688]">
+      Loading page...
+    </div>
+  );
+}
 
 export function App() {
   return (
@@ -29,103 +71,121 @@ export function App() {
       <AuthProvider>
         <CartProvider>
           <MainLayout>
-            <Routes>
-              <Route path="/" element={<HomePage />} />
-              <Route path="/shop" element={<ShopPage />} />
-              <Route path="/products/:slug" element={<ProductDetailPage />} />
-              <Route path="/cart" element={<CartPage />} />
-              <Route path="/login" element={<LoginPage />} />
-              <Route path="/register" element={<RegisterPage />} />
-              <Route
-                path="/checkout"
-                element={
-                  <ProtectedRoute>
-                    <CheckoutPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/orders"
-                element={
-                  <ProtectedRoute>
-                    <OrdersPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/orders/:id"
-                element={
-                  <ProtectedRoute>
-                    <OrderDetailPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/account"
-                element={
-                  <ProtectedRoute>
-                    <AccountPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/admin"
-                element={
-                  <AdminRoute>
-                    <AdminPage />
-                  </AdminRoute>
-                }
-              />
-              <Route
-                path="/admin/products"
-                element={
-                  <AdminRoute>
-                    <AdminProductsPage />
-                  </AdminRoute>
-                }
-              />
-              <Route
-                path="/admin/categories"
-                element={
-                  <AdminRoute>
-                    <AdminCategoriesPage />
-                  </AdminRoute>
-                }
-              />
-              <Route
-                path="/admin/inventory"
-                element={
-                  <AdminRoute>
-                    <AdminInventoryPage />
-                  </AdminRoute>
-                }
-              />
-              <Route
-                path="/admin/orders"
-                element={
-                  <AdminRoute>
-                    <AdminOrdersPage />
-                  </AdminRoute>
-                }
-              />
-              <Route
-                path="/admin/orders/:id"
-                element={
-                  <AdminRoute>
-                    <AdminOrderDetailPage />
-                  </AdminRoute>
-                }
-              />
-              <Route
-                path="/admin/settings"
-                element={
-                  <AdminRoute>
-                    <AdminSettingsPage />
-                  </AdminRoute>
-                }
-              />
-              <Route path="*" element={<NotFoundPage />} />
-            </Routes>
+            <Suspense fallback={<RouteLoader />}>
+              <Routes>
+                <Route path="/" element={<HomePage />} />
+                <Route path="/shop" element={<ShopPage />} />
+                <Route path="/products/:slug" element={<ProductDetailPage />} />
+                <Route path="/cart" element={<CartPage />} />
+                <Route path="/login" element={<LoginPage />} />
+                <Route path="/register" element={<RegisterPage />} />
+                <Route
+                  path="/checkout"
+                  element={
+                    <ProtectedRoute>
+                      <CheckoutPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/orders"
+                  element={
+                    <ProtectedRoute>
+                      <OrdersPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/upload-prescription"
+                  element={
+                    <ProtectedRoute>
+                      <UploadPrescriptionPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/orders/:id"
+                  element={
+                    <ProtectedRoute>
+                      <OrderDetailPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/account"
+                  element={
+                    <ProtectedRoute>
+                      <AccountPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/admin"
+                  element={
+                    <AdminRoute>
+                      <AdminPage />
+                    </AdminRoute>
+                  }
+                />
+                <Route
+                  path="/admin/products"
+                  element={
+                    <AdminRoute>
+                      <AdminProductsPage />
+                    </AdminRoute>
+                  }
+                />
+                <Route
+                  path="/admin/categories"
+                  element={
+                    <AdminRoute>
+                      <AdminCategoriesPage />
+                    </AdminRoute>
+                  }
+                />
+                <Route
+                  path="/admin/inventory"
+                  element={
+                    <AdminRoute>
+                      <AdminInventoryPage />
+                    </AdminRoute>
+                  }
+                />
+                <Route
+                  path="/admin/orders"
+                  element={
+                    <AdminRoute>
+                      <AdminOrdersPage />
+                    </AdminRoute>
+                  }
+                />
+                <Route
+                  path="/admin/orders/:id"
+                  element={
+                    <AdminRoute>
+                      <AdminOrderDetailPage />
+                    </AdminRoute>
+                  }
+                />
+                <Route
+                  path="/admin/prescriptions"
+                  element={
+                    <AdminRoute>
+                      <AdminPrescriptionsPage />
+                    </AdminRoute>
+                  }
+                />
+                <Route
+                  path="/admin/settings"
+                  element={
+                    <AdminRoute>
+                      <AdminSettingsPage />
+                    </AdminRoute>
+                  }
+                />
+                <Route path="*" element={<NotFoundPage />} />
+              </Routes>
+            </Suspense>
           </MainLayout>
         </CartProvider>
       </AuthProvider>

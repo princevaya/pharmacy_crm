@@ -2,6 +2,7 @@ export type OrderStatus =
   | "PENDING"
   | "CONFIRMED"
   | "PROCESSING"
+  | "PACKED"
   | "READY_FOR_DISPATCH"
   | "SHIPPED"
   | "DELIVERED"
@@ -10,6 +11,13 @@ export type OrderStatus =
 export type OrderPaymentMethod = "COD" | "STORE_PICKUP";
 
 export type OrderPaymentStatus = "PENDING" | "PAID";
+
+export type OrderPrescriptionStatus =
+  | "NOT_REQUIRED"
+  | "PENDING_VERIFICATION"
+  | "APPROVED"
+  | "REJECTED"
+  | "ADDITIONAL_INFO_REQUIRED";
 
 export interface OrderBatchAllocation {
   batchId: string;
@@ -56,6 +64,10 @@ export interface PublicOrder {
   paymentMethod: OrderPaymentMethod;
   paymentStatus: OrderPaymentStatus;
   orderStatus: OrderStatus;
+  requiresPrescription: boolean;
+  prescriptionId: string | null;
+  prescriptionStatus: OrderPrescriptionStatus;
+  deliveryWithin15Km: boolean;
   items: OrderItem[];
   subtotal: number;
   discountTotal: number;
@@ -90,6 +102,8 @@ export interface CreateOrderPayload {
   state?: string | null;
   pincode?: string | null;
   paymentMethod: OrderPaymentMethod;
+  deliveryWithin15Km?: boolean;
+  prescriptionId?: string | null;
   notes?: string | null;
   items: Array<{ productId: string; quantity: number }>;
 }
@@ -115,5 +129,6 @@ export interface CartItem {
   price: number;
   stock: number;
   quantity: number;
+  requiresPrescription?: boolean;
   isAvailable?: boolean;
 }

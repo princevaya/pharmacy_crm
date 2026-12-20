@@ -15,6 +15,7 @@ const STATUS_BADGE: Record<OrderStatus, string> = {
   PENDING: "bg-amber-100 text-amber-800",
   CONFIRMED: "bg-[#EDF6FB] text-[#159ED1]",
   PROCESSING: "bg-indigo-100 text-indigo-800",
+  PACKED: "bg-teal-100 text-teal-800",
   READY_FOR_DISPATCH: "bg-purple-100 text-purple-800",
   SHIPPED: "bg-sky-100 text-sky-800",
   DELIVERED: "bg-[#EBF7F0] text-[#237A50]",
@@ -108,6 +109,7 @@ export function AdminOrdersPage() {
           <option value="PENDING">PENDING</option>
           <option value="CONFIRMED">CONFIRMED</option>
           <option value="PROCESSING">PROCESSING</option>
+          <option value="PACKED">PACKED</option>
           <option value="READY_FOR_DISPATCH">READY_FOR_DISPATCH</option>
           <option value="SHIPPED">SHIPPED</option>
           <option value="DELIVERED">DELIVERED</option>

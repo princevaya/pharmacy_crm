@@ -48,6 +48,8 @@ export const createOrderSchema = z
     state: optionalNullableString(100),
     pincode: optionalNullableString(12),
     paymentMethod: z.enum(ORDER_PAYMENT_METHODS),
+    deliveryWithin15Km: z.boolean().optional(),
+    prescriptionId: orderObjectIdSchema.nullable().optional(),
     idempotencyKey: optionalNullableString(120),
     notes: optionalNullableString(500),
     items: z

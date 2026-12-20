@@ -13,6 +13,6 @@
     "mern:build:server": "npm --prefix server run build",
     "mern:build:client": "npm --prefix client run build",
     "mern:build": "npm --prefix server run build && npm --prefix client run build",
-    "mern:test": "npm --prefix server test"
+    "mern:test": "npm --prefix server test && npm --prefix client test"
   }
 }

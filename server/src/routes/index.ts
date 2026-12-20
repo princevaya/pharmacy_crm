@@ -6,6 +6,10 @@ import {
   adminOrderRouter,
   orderRouter,
 } from "../modules/orders/order.routes.js";
+import {
+  adminPrescriptionRouter,
+  prescriptionRouter,
+} from "../modules/prescriptions/prescription.routes.js";
 import { productRouter } from "../modules/products/product.routes.js";
 import {
   adminSettingsRouter,
@@ -23,8 +27,10 @@ apiRouter.use("/products", productRouter);
 apiRouter.use("/uploads", uploadRouter);
 apiRouter.use("/settings", settingsRouter);
 apiRouter.use("/orders", orderRouter);
+apiRouter.use("/prescriptions", prescriptionRouter);
 apiRouter.use("/admin/inventory", inventoryRouter);
 apiRouter.use("/admin/orders", adminOrderRouter);
+apiRouter.use("/admin/prescriptions", adminPrescriptionRouter);
 apiRouter.use("/admin/settings", adminSettingsRouter);
 
 export { apiRouter };

@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { AlertTriangle, CheckCircle2, Store, Truck } from "lucide-react";
+import { AlertTriangle, CheckCircle2, FileText, Store, Truck } from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
 import { useCart } from "../hooks/useCart";
 import { formatINR } from "../lib/format";
 import { extractApiErrorMessage } from "../services/api";
 import { createOrder, fetchPublicSettings } from "../services/orders";
+import { uploadPrescription } from "../services/prescriptions";
 import type { OrderPaymentMethod, StoreSettings } from "../types/order";
 
 export function CheckoutPage() {
@@ -24,6 +25,8 @@ export function CheckoutPage() {
   const [stateName, setStateName] = useState(user?.state ?? "");
   const [pincode, setPincode] = useState(user?.pincode ?? "");
   const [paymentMethod, setPaymentMethod] = useState<OrderPaymentMethod>("COD");
+  const [deliveryWithin15Km, setDeliveryWithin15Km] = useState(true);
+  const [prescriptionFile, setPrescriptionFile] = useState<File | null>(null);
   const [notes, setNotes] = useState("");
 
   const [idempotencyKey] = useState(() => crypto.randomUUID());
@@ -57,6 +60,8 @@ export function CheckoutPage() {
   const hasUnavailable = items.some(
     (item) => item.isAvailable === false || item.stock <= 0 || item.quantity > item.stock
   );
+
+  const requiresPrescription = items.some((item) => item.requiresPrescription);
 
   const deliveryFee = useMemo(() => {
     if (!settings) return 0;
@@ -93,10 +98,37 @@ export function CheckoutPage() {
         setError("Please fill in your complete delivery address for Cash on Delivery.");
         return;
       }
+      if (!deliveryWithin15Km) {
+        setError("Home delivery is available within ~15 km radius of Kamal Medical Store. Please select Takeaway if outside 15 km.");
+        return;
+      }
+    }
+
+    if (requiresPrescription && !prescriptionFile) {
+      setError("One or more medicines in your cart require a doctor's prescription. Please attach your prescription file.");
+      return;
     }
 
     setSubmitting(true);
     try {
+      let prescriptionId: string | null = null;
+      if (prescriptionFile) {
+        const uploadedRx = await uploadPrescription({
+          file: prescriptionFile,
+          patientName: customerName.trim(),
+          phone: customerPhone.trim(),
+          email: customerEmail.trim(),
+          fulfillmentType: paymentMethod === "STORE_PICKUP" ? "STORE_PICKUP" : "DELIVERY",
+          deliveryAddress: paymentMethod === "COD" ? address.trim() : null,
+          city: paymentMethod === "COD" ? city.trim() : null,
+          state: paymentMethod === "COD" ? stateName.trim() : null,
+          pincode: paymentMethod === "COD" ? pincode.trim() : null,
+          deliveryWithin15Km: paymentMethod === "COD" ? deliveryWithin15Km : false,
+          customerNotes: notes.trim() || null,
+        });
+        prescriptionId = uploadedRx.id;
+      }
+
       const res = await createOrder(
         {
           customerName: customerName.trim(),
@@ -107,6 +139,8 @@ export function CheckoutPage() {
           state: paymentMethod === "COD" ? stateName.trim() : null,
           pincode: paymentMethod === "COD" ? pincode.trim() : null,
           paymentMethod,
+          deliveryWithin15Km: paymentMethod === "COD" ? deliveryWithin15Km : false,
+          prescriptionId,
           notes: notes.trim() || null,
           items: items.map((i) => ({
             productId: i.productId,
@@ -250,10 +284,12 @@ export function CheckoutPage() {
               >
                 <Truck className="mt-0.5 h-5 w-5 text-[#159ED1]" />
                 <div>
-                  <p className="font-bold text-[#173B56]">Cash on Delivery (COD)</p>
+                  <p className="font-bold text-[#173B56]">
+                    Delivery (Within ~15 km — COD)
+                  </p>
                   <p className="mt-0.5 text-[#4F6779]">
                     {settings?.codEnabled
-                      ? "Pay in cash upon home delivery."
+                      ? "Home delivery within ~15 km radius of Kamal Medical."
                       : "Currently disabled."}
                   </p>
                 </div>
@@ -271,7 +307,9 @@ export function CheckoutPage() {
               >
                 <Store className="mt-0.5 h-5 w-5 text-[#36B879]" />
                 <div>
-                  <p className="font-bold text-[#173B56]">Store Pickup</p>
+                  <p className="font-bold text-[#173B56]">
+                    Takeaway (Store Pickup)
+                  </p>
                   <p className="mt-0.5 text-[#4F6779]">
                     {settings?.storePickupEnabled
                       ? "Pick up & pay at Kamal Medical counter (₹0 delivery)."
@@ -333,8 +371,40 @@ export function CheckoutPage() {
                     className="w-full rounded-lg border border-[#DCE8F0] px-3 py-2 text-sm"
                   />
                 </div>
+                <div className="sm:col-span-2">
+                  <label className="flex items-center gap-2 rounded-lg border border-[#DCE8F0] bg-[#F4F8FA] px-3 py-2.5 text-xs text-[#173B56]">
+                    <input
+                      type="checkbox"
+                      checked={deliveryWithin15Km}
+                      onChange={(e) => setDeliveryWithin15Km(e.target.checked)}
+                    />
+                    <span>
+                      I confirm my delivery address is within <strong>~15 km</strong> of Kamal Medical Store.
+                    </span>
+                  </label>
+                </div>
               </div>
             )}
+
+            {/* Doctor Prescription Upload */}
+            <div className="rounded-xl border border-[#DCE8F0] bg-[#F4F8FA] p-4 space-y-2 text-xs">
+              <label className="flex items-center gap-1.5 font-bold text-[#173B56]">
+                <FileText className="h-4 w-4 text-[#159ED1]" />
+                <span>
+                  Doctor Prescription {requiresPrescription ? "(Required for Rx medicines) *" : "(Optional)"}
+                </span>
+              </label>
+              <p className="text-[11px] text-[#5E7688]">
+                Attach a photo (JPG, PNG, WEBP) or PDF (max 8 MB). Visible directly to the medical owner in the Admin Panel.
+              </p>
+              <input
+                type="file"
+                required={requiresPrescription}
+                accept=".jpg,.jpeg,.png,.webp,.pdf"
+                onChange={(e) => setPrescriptionFile(e.target.files?.[0] ?? null)}
+                className="w-full rounded-lg border border-[#DCE8F0] bg-white px-3 py-2 text-xs"
+              />
+            </div>
 
             <div className="pt-2 text-xs">
               <label className="mb-1 block font-semibold text-[#173B56]">

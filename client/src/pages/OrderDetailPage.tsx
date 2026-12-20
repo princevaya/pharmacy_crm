@@ -121,10 +121,14 @@ export function OrderDetailPage() {
 
           <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
             <span className="rounded-full bg-[#EDF6FB] px-3 py-1 text-[#173B56]">
-              Status: {order.orderStatus}
+              Status:{" "}
+              {order.paymentMethod === "STORE_PICKUP" &&
+              order.orderStatus === "PACKED"
+                ? "PACKED — Ready for Takeaway Pickup"
+                : order.orderStatus}
             </span>
             <span className="rounded-full bg-[#F4F8FA] px-3 py-1 text-[#4F6779]">
-              Payment: {order.paymentMethod.replace(/_/g, " ")} ({order.paymentStatus})
+              Payment: {order.paymentMethod === "STORE_PICKUP" ? "TAKEAWAY" : order.paymentMethod.replace(/_/g, " ")} ({order.paymentStatus})
             </span>
           </div>
         </div>
@@ -143,10 +147,24 @@ export function OrderDetailPage() {
                 : "Delivery Address"}
             </p>
             {order.paymentMethod === "STORE_PICKUP" ? (
-              <p className="text-[#4F6779]">Store Counter Pickup (Kamal Medical)</p>
+              <p className="text-[#4F6779]">Takeaway (Store Counter Pickup)</p>
             ) : (
               <p className="text-[#4F6779]">
+                {order.deliveryWithin15Km ? "Delivery (Within ~15 km): " : ""}
                 {order.address}, {order.city}, {order.state} - {order.pincode}
+              </p>
+            )}
+            {order.prescriptionId && (
+              <p className="pt-1 text-[#173B56]">
+                Prescription: <strong>{order.prescriptionStatus}</strong>{" "}
+                <a
+                  href={`/api/prescriptions/${order.prescriptionId}/file`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="ml-1 font-semibold text-[#159ED1] hover:underline"
+                >
+                  View Prescription
+                </a>
               </p>
             )}
             {order.notes && (

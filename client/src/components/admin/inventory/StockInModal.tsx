@@ -1,7 +1,8 @@
-import { useState, type FormEvent } from "react";
-import { Plus, X } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
+import { Plus, Search, X } from "lucide-react";
 import { extractApiErrorMessage } from "../../../services/api";
 import { createStockInBatch } from "../../../services/inventory";
+import { fetchAdminProducts } from "../../../services/products";
 import type { AdminProduct } from "../../../types/catalog";
 
 export function StockInModal({
@@ -13,8 +14,14 @@ export function StockInModal({
   onClose: () => void;
   onSuccess: (message: string) => void;
 }) {
-  const activeProducts = products.filter((p) => p.isActive);
-  const [productId, setProductId] = useState(activeProducts[0]?.id ?? "");
+  const [productSearch, setProductSearch] = useState("");
+  const [productOptions, setProductOptions] = useState<AdminProduct[]>(() =>
+    products.filter((p) => p.isActive)
+  );
+  const [searchingProducts, setSearchingProducts] = useState(false);
+  const [productId, setProductId] = useState(
+    () => products.find((p) => p.isActive)?.id ?? ""
+  );
   const [batchNumber, setBatchNumber] = useState("");
   const [expiryDate, setExpiryDate] = useState("");
   const [quantityReceived, setQuantityReceived] = useState("20");
@@ -22,6 +29,39 @@ export function StockInModal({
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const trimmed = productSearch.trim();
+    if (!trimmed) {
+      setProductOptions(products.filter((p) => p.isActive));
+      return;
+    }
+
+    let active = true;
+    const timer = setTimeout(() => {
+      setSearchingProducts(true);
+      fetchAdminProducts({ search: trimmed, limit: 50 })
+        .then((res) => {
+          if (!active) return;
+          const activeList = res.products.filter((p) => p.isActive);
+          setProductOptions(activeList);
+          if (activeList.length > 0 && !activeList.some((p) => p.id === productId)) {
+            setProductId(activeList[0]!.id);
+          }
+        })
+        .catch(() => {
+          // keep current options if search fails
+        })
+        .finally(() => {
+          if (active) setSearchingProducts(false);
+        });
+    }, 250);
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [productId, productSearch, products]);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -92,20 +132,32 @@ export function StockInModal({
             </div>
           )}
 
-          <div>
-            <label className="mb-1 block font-semibold text-[#173B56]">
+          <div className="space-y-2">
+            <label className="block font-semibold text-[#173B56]">
               Product *
             </label>
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-[#5E7688]" />
+              <input
+                type="text"
+                value={productSearch}
+                onChange={(e) => setProductSearch(e.target.value)}
+                placeholder="Search medicine by name or SKU..."
+                className="w-full rounded-lg border border-[#DCE8F0] py-2 pl-8 pr-3 text-xs text-[#173B56]"
+              />
+            </div>
             <select
               required
               value={productId}
               onChange={(e) => setProductId(e.target.value)}
               className="w-full rounded-lg border border-[#DCE8F0] px-3 py-2 text-sm"
             >
-              {activeProducts.length === 0 ? (
-                <option value="">No active products available</option>
+              {searchingProducts ? (
+                <option value={productId}>Searching medicines...</option>
+              ) : productOptions.length === 0 ? (
+                <option value="">No active products match search</option>
               ) : (
-                activeProducts.map((p) => (
+                productOptions.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name} ({p.sku})
                   </option>
@@ -195,7 +247,7 @@ export function StockInModal({
             </button>
             <button
               type="submit"
-              disabled={submitting || activeProducts.length === 0}
+              disabled={submitting || productOptions.length === 0}
               className="inline-flex items-center gap-1.5 rounded-lg bg-[#159ED1] px-5 py-2 font-semibold text-white hover:bg-[#1189B6] disabled:opacity-60"
             >
               <Plus className="h-4 w-4" />

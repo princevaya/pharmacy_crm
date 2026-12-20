@@ -22,9 +22,13 @@ function getAllowedNextStatuses(
     case "PENDING":
       return ["CONFIRMED", "CANCELLED"];
     case "CONFIRMED":
-      return ["PROCESSING", "CANCELLED"];
+      return ["PROCESSING", "PACKED", "CANCELLED"];
     case "PROCESSING":
-      return ["READY_FOR_DISPATCH", "CANCELLED"];
+      return ["PACKED", "READY_FOR_DISPATCH", "CANCELLED"];
+    case "PACKED":
+      return method === "STORE_PICKUP"
+        ? ["DELIVERED", "CANCELLED"]
+        : ["READY_FOR_DISPATCH", "SHIPPED", "CANCELLED"];
     case "READY_FOR_DISPATCH":
       return method === "STORE_PICKUP"
         ? ["SHIPPED", "DELIVERED", "CANCELLED"]
@@ -50,6 +54,7 @@ export function AdminOrderDetailPage() {
   const [statusNote, setStatusNote] = useState("");
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [rxIsPdf, setRxIsPdf] = useState(false);
 
   const loadOrder = useCallback(async () => {
     if (!id) return;
@@ -185,15 +190,75 @@ export function AdminOrderDetailPage() {
           <div className="rounded-xl border border-[#E5EEF4] bg-[#F4F8FA] p-4 space-y-1">
             <p className="font-bold text-[#173B56]">Fulfilment</p>
             {order.paymentMethod === "STORE_PICKUP" ? (
-              <p className="text-[#4F6779]">Store Pickup</p>
+              <p className="text-[#4F6779]">Takeaway (Store Pickup)</p>
             ) : (
               <p className="text-[#4F6779]">
+                {order.deliveryWithin15Km ? "Delivery (Within ~15 km): " : "Delivery: "}
                 {order.address}, {order.city}, {order.state} - {order.pincode}
+              </p>
+            )}
+            {order.prescriptionId && (
+              <p className="pt-1 text-[#173B56]">
+                Prescription: <strong>{order.prescriptionStatus}</strong>{" "}
+                <a
+                  href={`/api/prescriptions/${order.prescriptionId}/file`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="ml-1 font-semibold text-[#159ED1] hover:underline"
+                >
+                  Open File
+                </a>
+                {" • "}
+                <Link
+                  to="/admin/prescriptions"
+                  className="font-semibold text-[#159ED1] hover:underline"
+                >
+                  Review in Prescriptions
+                </Link>
               </p>
             )}
             {order.notes && <p className="text-[#5E7688]">Customer note: {order.notes}</p>}
           </div>
         </div>
+
+        {order.prescriptionId && (
+          <div className="rounded-xl border border-[#DCE8F0] bg-[#F4F8FA] p-4 space-y-2 text-xs">
+            <div className="flex items-center justify-between">
+              <span className="font-bold text-[#173B56]">
+                Uploaded Doctor Prescription ({order.prescriptionStatus})
+              </span>
+              <a
+                href={`/api/prescriptions/${order.prescriptionId}/file`}
+                target="_blank"
+                rel="noreferrer"
+                className="font-semibold text-[#159ED1] hover:underline"
+              >
+                Open Full Size
+              </a>
+            </div>
+            {rxIsPdf ? (
+              <iframe
+                src={`/api/prescriptions/${order.prescriptionId}/file`}
+                title="Doctor Prescription PDF"
+                className="h-80 w-full rounded-lg border border-[#E5EEF4] bg-white"
+              />
+            ) : (
+              <a
+                href={`/api/prescriptions/${order.prescriptionId}/file`}
+                target="_blank"
+                rel="noreferrer"
+                className="block"
+              >
+                <img
+                  src={`/api/prescriptions/${order.prescriptionId}/file`}
+                  alt="Uploaded Doctor Prescription"
+                  onError={() => setRxIsPdf(true)}
+                  className="mx-auto max-h-80 w-full rounded-lg bg-white object-contain"
+                />
+              </a>
+            )}
+          </div>
+        )}
 
         {/* Items + Batch Allocations */}
         <div className="overflow-x-auto">

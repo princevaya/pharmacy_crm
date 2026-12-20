@@ -88,6 +88,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
                   mrp: product.mrp,
                   stock: product.stock,
                   imageUrl: product.imageUrl,
+                  requiresPrescription: product.requiresPrescription,
                   isAvailable: true,
                   quantity: nextQty,
                 }
@@ -107,6 +108,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
             price: product.price,
             stock: product.stock,
             quantity: Math.min(product.stock, safeQty),
+            requiresPrescription: product.requiresPrescription,
             isAvailable: true,
           },
         ];
@@ -158,6 +160,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
             mrp: live.mrp,
             price: live.price,
             stock: live.stock,
+            requiresPrescription: live.requiresPrescription,
             isAvailable: live.stock > 0,
             quantity:
               live.stock > 0 ? Math.min(item.quantity, live.stock, 100) : item.quantity,

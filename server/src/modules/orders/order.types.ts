@@ -2,6 +2,7 @@ export const ORDER_STATUSES = [
   "PENDING",
   "CONFIRMED",
   "PROCESSING",
+  "PACKED",
   "READY_FOR_DISPATCH",
   "SHIPPED",
   "DELIVERED",
@@ -17,6 +18,17 @@ export type OrderPaymentMethod = (typeof ORDER_PAYMENT_METHODS)[number];
 export const ORDER_PAYMENT_STATUSES = ["PENDING", "PAID"] as const;
 
 export type OrderPaymentStatus = (typeof ORDER_PAYMENT_STATUSES)[number];
+
+export const ORDER_PRESCRIPTION_STATUSES = [
+  "NOT_REQUIRED",
+  "PENDING_VERIFICATION",
+  "APPROVED",
+  "REJECTED",
+  "ADDITIONAL_INFO_REQUIRED",
+] as const;
+
+export type OrderPrescriptionStatus =
+  (typeof ORDER_PRESCRIPTION_STATUSES)[number];
 
 export interface OrderBatchAllocationDto {
   batchId: string;
@@ -60,6 +72,10 @@ export interface PublicOrderDto {
   paymentMethod: OrderPaymentMethod;
   paymentStatus: OrderPaymentStatus;
   orderStatus: OrderStatus;
+  requiresPrescription: boolean;
+  prescriptionId: string | null;
+  prescriptionStatus: OrderPrescriptionStatus;
+  deliveryWithin15Km: boolean;
   items: Array<Omit<OrderItemDto, "batchAllocations">>;
   subtotal: number;
   discountTotal: number;

@@ -9,6 +9,7 @@ import {
   restoreOrderBatchStock,
 } from "../inventory/inventory-order.service.js";
 import type { OrderBatchDeductionItem } from "../inventory/inventory.types.js";
+import { PrescriptionModel } from "../prescriptions/prescription.model.js";
 import { ProductModel } from "../products/product.model.js";
 import { getStoreSettings } from "../settings/settings.service.js";
 import {
@@ -64,9 +65,13 @@ export function getAllowedNextOrderStatuses(
     case "PENDING":
       return ["CONFIRMED", "CANCELLED"];
     case "CONFIRMED":
-      return ["PROCESSING", "CANCELLED"];
+      return ["PROCESSING", "PACKED", "CANCELLED"];
     case "PROCESSING":
-      return ["READY_FOR_DISPATCH", "CANCELLED"];
+      return ["PACKED", "READY_FOR_DISPATCH", "CANCELLED"];
+    case "PACKED":
+      return paymentMethod === "STORE_PICKUP"
+        ? ["DELIVERED", "CANCELLED"]
+        : ["READY_FOR_DISPATCH", "SHIPPED", "CANCELLED"];
     case "READY_FOR_DISPATCH":
       return paymentMethod === "STORE_PICKUP"
         ? ["SHIPPED", "DELIVERED", "CANCELLED"]
@@ -157,7 +162,7 @@ export async function createCustomerOrder(
   const products = await ProductModel.find({
     _id: { $in: productObjectIds },
   })
-    .select("_id sku name mrp price gstPercent isActive")
+    .select("_id sku name mrp price gstPercent requiresPrescription isActive")
     .lean();
 
   const productMap = new Map(products.map((p) => [p._id.toString(), p]));
@@ -165,6 +170,7 @@ export async function createCustomerOrder(
   let subtotal = 0;
   let discountTotal = 0;
   let taxTotal = 0;
+  let requiresPrescription = false;
 
   const preparedItems: Array<Omit<OrderItemSubdoc, "batchAllocations">> = [];
 
@@ -174,6 +180,10 @@ export async function createCustomerOrder(
       throw AppError.badRequest(
         "One or more selected medicines are unavailable or inactive."
       );
+    }
+
+    if (prod.requiresPrescription) {
+      requiresPrescription = true;
     }
 
     const mrp = round2(prod.mrp);
@@ -219,6 +229,39 @@ export async function createCustomerOrder(
         : round2(settings.deliveryFee);
 
   const totalAmount = round2(subtotal + deliveryFee);
+
+  let linkedPrescriptionId: mongoose.Types.ObjectId | null = null;
+  let initialPrescriptionStatus:
+    | "NOT_REQUIRED"
+    | "PENDING_VERIFICATION"
+    | "APPROVED"
+    | "REJECTED"
+    | "ADDITIONAL_INFO_REQUIRED" = "NOT_REQUIRED";
+
+  if (input.prescriptionId) {
+    const rxDoc = await PrescriptionModel.findById(input.prescriptionId).lean();
+    if (!rxDoc || rxDoc.userId.toString() !== user.id) {
+      throw AppError.badRequest(
+        "Uploaded prescription was not found for your account."
+      );
+    }
+    if (rxDoc.orderId) {
+      throw AppError.badRequest(
+        "This prescription is already linked to another order."
+      );
+    }
+    if (rxDoc.status === "REJECTED") {
+      throw AppError.badRequest(
+        "This prescription was rejected. Please upload a valid prescription."
+      );
+    }
+    linkedPrescriptionId = rxDoc._id;
+    initialPrescriptionStatus = rxDoc.status;
+  } else if (requiresPrescription) {
+    throw AppError.badRequest(
+      "Your cart includes prescription-only medicines. Please upload a doctor's prescription before placing the order."
+    );
+  }
 
   const now = new Date();
   const orderObjectId = new mongoose.Types.ObjectId();
@@ -279,6 +322,13 @@ export async function createCustomerOrder(
       paymentMethod: input.paymentMethod,
       paymentStatus: "PENDING",
       orderStatus: "PENDING",
+      requiresPrescription,
+      prescriptionId: linkedPrescriptionId,
+      prescriptionStatus: initialPrescriptionStatus,
+      deliveryWithin15Km:
+        input.paymentMethod === "COD"
+          ? input.deliveryWithin15Km ?? true
+          : false,
       items: finalItems,
       subtotal,
       discountTotal,
@@ -299,6 +349,13 @@ export async function createCustomerOrder(
         },
       ],
     });
+
+    if (linkedPrescriptionId) {
+      await PrescriptionModel.updateOne(
+        { _id: linkedPrescriptionId },
+        { $set: { orderId: created._id } }
+      );
+    }
 
     return { order: toPublicOrderDto(created), deduplicated: false };
   } catch (originalErr) {
@@ -570,6 +627,23 @@ export async function updateAdminOrderStatus(
         `Invalid order status transition from ${existing.orderStatus} to ${nextOrderStatus}.`,
         400,
         "INVALID_STATUS_TRANSITION"
+      );
+    }
+
+    const fulfillmentStatuses = new Set([
+      "PROCESSING",
+      "PACKED",
+      "READY_FOR_DISPATCH",
+      "SHIPPED",
+      "DELIVERED",
+    ]);
+    if (
+      existing.requiresPrescription &&
+      fulfillmentStatuses.has(nextOrderStatus) &&
+      existing.prescriptionStatus !== "APPROVED"
+    ) {
+      throw AppError.badRequest(
+        "Prescription-only orders cannot be processed or dispatched until the prescription is APPROVED."
       );
     }
   }

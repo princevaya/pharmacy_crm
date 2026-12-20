@@ -475,7 +475,7 @@ describe("Order Management APIs & Reliability", () => {
       ).status
     ).toBe(400);
 
-    // Process -> Ready -> Delivered (allowed directly for STORE_PICKUP) + PAID
+    // Process -> Packed -> Delivered (allowed directly for STORE_PICKUP takeaway) + PAID
     expect(
       (
         await request(app)
@@ -489,7 +489,7 @@ describe("Order Management APIs & Reliability", () => {
         await request(app)
           .patch(`/api/admin/orders/${orderId}/status`)
           .set("Cookie", adminCookie)
-          .send({ orderStatus: "READY_FOR_DISPATCH" })
+          .send({ orderStatus: "PACKED", note: "Packed for takeaway pickup" })
       ).status
     ).toBe(200);
     const delivered = await request(app)

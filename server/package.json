@@ -8,7 +8,8 @@
     "build": "tsc -p tsconfig.json",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "seed:mock": "tsx scripts/seed-mock-catalog.ts"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
