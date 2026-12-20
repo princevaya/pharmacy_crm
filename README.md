@@ -1,177 +1,253 @@
-# Kamal Medical Store – MERN Pharmacy, FEFO Inventory & Order Platform
+<div align="center">
 
-A full-stack **MERN (MongoDB, Express.js, React, Node.js, TypeScript)** e-commerce pharmacy storefront, batch/FEFO inventory management system, doctor prescription verification portal, and order fulfillment platform built for **Kamal Medical**.
+<img src="./assets/hero.svg" alt="Kamal Medical Store" width="100%"/>
 
-- **GitHub Repository:** `<your-public-github-repo-url>` *(Branch: `main`)*
-- **Demo / Video Walkthrough:** *(Add your screen-recording link here)*
+<a href="https://github.com/princevaya/pharmacy_crm">
+  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=20&pause=1200&color=14B8A6&center=true&vCenter=true&width=720&lines=Batch+%26+FEFO+inventory+that+never+sells+expired+stock;Doctor+prescription+upload+%2B+pharmacist+approval;Takeaway+or+~15+km+COD+delivery;Zero-trust+server-side+pricing+%26+GST" alt="Typing animation"/>
+</a>
 
----
+<br/>
 
-## Table of Contents
-1. [Problem Statement & Solution](#problem-statement--solution)
-2. [Features & Functionality](#features--functionality)
-3. [Technologies Used](#technologies-used)
-4. [Application Architecture](#application-architecture)
-5. [Engineering & Problem-Solving Highlights](#engineering--problem-solving-highlights)
-6. [Setup & Installation Instructions](#setup--installation-instructions)
-7. [Running & Testing the Application](#running--testing-the-application)
-8. [API Overview](#api-overview)
-9. [AI Development Experience (Code0 VS Code Extension)](#ai-development-experience-code0-vs-code-extension)
-10. [Known Limitations](#known-limitations)
-11. [Screenshots](#screenshots)
+![MongoDB](https://img.shields.io/badge/MongoDB-47A248?style=for-the-badge&logo=mongodb&logoColor=white)
+![Express](https://img.shields.io/badge/Express-000000?style=for-the-badge&logo=express&logoColor=white)
+![React](https://img.shields.io/badge/React_19-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
+![Node.js](https://img.shields.io/badge/Node.js-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
+![Tailwind](https://img.shields.io/badge/Tailwind_v4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite_6-646CFF?style=for-the-badge&logo=vite&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-83_passing-14b8a6?style=for-the-badge)
 
----
+**A full-stack MERN pharmacy storefront, batch/FEFO inventory system, prescription verification portal and order platform, built for Kamal Medical.**
 
-## Problem Statement & Solution
+[Repository](https://github.com/princevaya/pharmacy_crm) · Demo video: *(add your link here)*
 
-Local pharmacies frequently struggle with disconnected spreadsheets or manual registers for medicine stock, batch expiry dates, doctor prescriptions, and local delivery/takeaway orders. This causes expired batches to remain listed, inventory overselling under concurrent checkouts, and slow prescription verification.
-
-**Kamal Medical Store** solves this with:
-- **Batch-driven FEFO (First-Expired, First-Out) inventory** using `Asia/Kolkata` (IST) business-day expiry cutoffs.
-- **Automated stock & expiry alerts** (`OUT_OF_STOCK`, `LOW_STOCK`, `EXPIRED`, `EXPIRING_SOON`, `EXPIRING_MEDIUM`).
-- **Secure doctor prescription uploads** with private disk storage and **inline** pharmacist preview/approval in the Admin Panel.
-- **Takeaway (`PACKED`) & ~15 km Local Delivery (`COD`) checkout** with server-authoritative pricing, GST extraction, and stock restoration on cancellation.
+</div>
 
 ---
 
-## Features & Functionality
+## Quick Navigation
 
-### Customer Storefront & Workflows
-- **Authentication & Account (`/register`, `/login`, `/account`):** HTTP-only JWT cookie authentication, bcryptjs password hashing, `tokenVersion` session invalidation on password change, and profile management.
-- **Catalogue Browsing (`/shop`, `/products/:slug`):** Server-side search, category/brand/price filtering, sorting (`popular`, `price-asc`, `price-desc`, `newest`), pagination, MRP discount badges, and `Rx Required` indicators.
-- **Shopping Cart (`/cart`):** Persistent `localStorage` cart (`CartContext`) with live stock/price revalidation against the backend before checkout.
-- **Checkout (`/checkout`):**
-  - Fulfillment options: **Delivery (within ~15 km radius — COD)** or **Takeaway (Store Pickup, ₹0 delivery fee)**.
+[The Problem](#-the-problem) · [Features](#-features) · [How It Works](#-how-it-works-in-60-seconds) · [Tech Stack](#-tech-stack) · [Architecture](#-architecture) · [Engineering Highlights](#-engineering-highlights) · [Setup](#-setup--installation) · [Run & Test](#-running--testing) · [API](#-api-overview) · [AI Workflow](#-ai-development-experience-code0) · [Limitations](#-known-limitations) · [Screenshots](#-screenshots)
+
+---
+
+## 🩺 The Problem
+
+Local pharmacies often juggle spreadsheets and paper registers for stock, expiry dates, prescriptions and delivery orders. That leads to:
+
+| Pain | Result |
+| --- | --- |
+| Expired batches stay listed | Customers can buy unsafe medicine |
+| Two people check out at once | Stock gets oversold |
+| Prescriptions checked by hand | Slow, error-prone approvals |
+
+**Kamal Medical Store fixes all three** with batch-driven FEFO stock (using `Asia/Kolkata` expiry cutoffs), automatic stock and expiry alerts, secure private prescription handling, and server-authoritative checkout for **Takeaway** and **~15 km COD Delivery**.
+
+---
+
+## ⚙️ How It Works in 60 Seconds
+
+### 1. Follow a request through the system
+
+<img src="./assets/architecture.svg" alt="Animated architecture: client, API, MongoDB and private storage" width="100%"/>
+
+### 2. See FEFO pick the right stock
+
+Every medicine has **batches**, each with its own expiry date. When an order arrives, the system always uses the batch that expires **first**, and skips expired batches completely.
+
+<img src="./assets/fefo.svg" alt="Animated FEFO stock deduction" width="100%"/>
+
+### 3. Watch an order move from placed to delivered
+
+<img src="./assets/order-lifecycle.svg" alt="Animated order lifecycle" width="100%"/>
+
+### 4. The customer journey, step by step
+
+```mermaid
+flowchart LR
+    A[Browse /shop] --> B[Add to cart]
+    B --> C{Contains Rx medicine?}
+    C -- Yes --> D[Upload prescription]
+    C -- No --> E[Checkout]
+    D --> E
+    E --> F{Fulfilment}
+    F -- Takeaway --> G[PACKED: ready for pickup]
+    F -- Delivery --> H[COD within ~15 km]
+    D -.-> I[Pharmacist approves in Admin Panel]
+    I -.-> G
+    I -.-> H
+```
+
+---
+
+## ✨ Features
+
+<details open>
+<summary><b>🛍️ Customer Storefront</b></summary>
+
+- **Auth & Account** (`/register`, `/login`, `/account`): HTTP-only JWT cookies, bcryptjs hashing, `tokenVersion` session invalidation on password change, profile management.
+- **Catalogue** (`/shop`, `/products/:slug`): server-side search, category/brand/price filters, sorting (`popular`, `price-asc`, `price-desc`, `newest`), pagination, MRP discount badges, `Rx Required` indicators.
+- **Cart** (`/cart`): persistent `localStorage` cart (`CartContext`) with live stock and price revalidation before checkout.
+- **Checkout** (`/checkout`):
+  - **Delivery** (within ~15 km, COD) or **Takeaway** (store pickup, ₹0 delivery fee).
   - Server-side `StoreSettings` enforcement (`codEnabled`, `storePickupEnabled`, `deliveryFee`, `freeDeliveryThreshold`, `minOrderValue`).
-  - Inline **Doctor Prescription** upload (required automatically when cart contains Rx-only medicines).
-  - Duplicate-submission protection (`Idempotency-Key` header).
-- **Doctor Prescription Upload (`/upload-prescription`):** Upload `JPEG`, `PNG`, `WEBP`, or `PDF` prescriptions (up to 8 MB), select Takeaway or ~15 km Delivery, and track pharmacist verification status.
-- **My Orders (`/orders`, `/orders/:id`):** View order snapshots, pricing/GST breakdown, status history timeline, **`PACKED — Ready for Takeaway Pickup`** status, and self-service cancellation while `PENDING` (restoring exact original batch quantities).
+  - Inline prescription upload, required automatically for Rx-only medicines.
+  - Duplicate-submit protection via the `Idempotency-Key` header.
+- **Prescription Upload** (`/upload-prescription`): `JPEG`, `PNG`, `WEBP` or `PDF` up to 8 MB, choose Takeaway or Delivery, track verification status.
+- **My Orders** (`/orders`, `/orders/:id`): order snapshots, pricing and GST breakdown, status timeline, **`PACKED — Ready for Takeaway Pickup`**, and self-service cancellation while `PENDING` (restores the exact original batch quantities).
 
-### Admin & Medical Owner Panel
-- **Admin Orders (`/admin/orders`, `/admin/orders/:id`):** Search by order #, customer name/email/phone; filter by order status, payment status, and method; inspect FEFO `batchAllocations`; view linked prescriptions inline; update payment status (`PENDING` → `PAID`) and enforce valid order transitions (`PENDING` → `CONFIRMED` → `PROCESSING` → `PACKED` → `READY_FOR_DISPATCH` → `SHIPPED` → `DELIVERED` / `CANCELLED`).
-- **Admin Prescriptions (`/admin/prescriptions`):** View customer-uploaded prescription images and PDFs **inline** directly in the dashboard, see Delivery (~15 km) vs. Takeaway details, and `Approve`, `Request Info`, or `Reject` with pharmacist notes.
-- **Admin Inventory (`/admin/inventory`):**
-  - 8 exact KPI summary cards + `Alerts` tab (`OUT_OF_STOCK`, `LOW_STOCK`, `EXPIRED`, `EXPIRING_SOON`, `EXPIRING_MEDIUM`) with direct drill-down into filtered batches.
-  - **Record Stock-In** modal with live medicine search across 2,400+ products.
-  - **Adjust Batch Stock** modal with two-step confirmation and `409 Conflict` optimistic concurrency protection (`expectedPreviousQuantity`).
-  - Immutable **Transaction Ledger** (`STOCK_IN`, `STOCK_OUT`, `ADJUSTMENT`, `ORDER_DEDUCTION`, `ORDER_RESTORE`).
-- **Admin Products & Categories (`/admin/products`, `/admin/categories`):** Full CRUD, magic-byte validated image uploads, CSV bulk import with formula-injection neutralization, and soft archiving.
-- **Admin Store Settings (`/admin/settings`):** Toggle COD/Store Pickup and configure delivery fee, free delivery threshold, and minimum order value.
+</details>
 
----
+<details open>
+<summary><b>🧑‍⚕️ Admin & Medical Owner Panel</b></summary>
 
-## Technologies Used
+- **Orders** (`/admin/orders`): search by order #, name, email or phone; filter by status, payment and method; inspect FEFO `batchAllocations`; view linked prescriptions inline; update payment (`PENDING` → `PAID`); enforced transitions `PENDING → CONFIRMED → PROCESSING → PACKED → READY_FOR_DISPATCH → SHIPPED → DELIVERED / CANCELLED`.
+- **Prescriptions** (`/admin/prescriptions`): view images and PDFs **inline**, see Delivery vs Takeaway, then `Approve`, `Request Info` or `Reject` with pharmacist notes.
+- **Inventory** (`/admin/inventory`):
+  - 8 KPI cards plus an **Alerts** tab: `OUT_OF_STOCK`, `LOW_STOCK`, `EXPIRED`, `EXPIRING_SOON`, `EXPIRING_MEDIUM`, with drill-down into filtered batches.
+  - **Record Stock-In** modal with live search across 2,400+ products.
+  - **Adjust Batch Stock** with two-step confirmation and `409 Conflict` optimistic concurrency (`expectedPreviousQuantity`).
+  - Immutable **Transaction Ledger**: `STOCK_IN`, `STOCK_OUT`, `ADJUSTMENT`, `ORDER_DEDUCTION`, `ORDER_RESTORE`.
+- **Products & Categories**: full CRUD, magic-byte validated image uploads, CSV bulk import with formula-injection neutralisation, soft archiving.
+- **Store Settings** (`/admin/settings`): toggle COD / Store Pickup; set delivery fee, free-delivery threshold and minimum order value.
 
-- **Frontend (`client/`):** React 19, TypeScript, Vite 6, Tailwind CSS v4, React Router v7, Axios, Lucide Icons, Vitest
-- **Backend (`server/`):** Node.js, Express 4, TypeScript (ESM), MongoDB, Mongoose 8, Zod, bcryptjs, jsonwebtoken, Helmet, CORS, cookie-parser, express-rate-limit, Multer
-- **Testing & Quality:** Vitest, Supertest, strict `tsc --noEmit` across both `server/` and `client/`
+</details>
 
 ---
 
-## Application Architecture
+## 🧰 Tech Stack
 
-Feature-sliced modular backend (`model` / `schema` / `service` / `controller` / `routes`) paired with a feature-organized React frontend with route-level code splitting (`React.lazy` + `Suspense` for all admin pages, keeping the main initial JS bundle at ~432 kB / ~129 kB gzip).
+| Layer | Tools |
+| --- | --- |
+| **Frontend** (`client/`) | React 19, TypeScript, Vite 6, Tailwind CSS v4, React Router v7, Axios, Lucide Icons, Vitest |
+| **Backend** (`server/`) | Node.js, Express 4, TypeScript (ESM), MongoDB, Mongoose 8, Zod, bcryptjs, jsonwebtoken, Helmet, CORS, cookie-parser, express-rate-limit, Multer |
+| **Quality** | Vitest, Supertest, strict `tsc --noEmit` on both `server/` and `client/` |
+
+---
+
+## 🏗️ Architecture
+
+A feature-sliced backend (`model / schema / service / controller / routes`) paired with a feature-organised React frontend. All admin pages are lazy-loaded (`React.lazy` + `Suspense`), keeping the initial JS bundle at about **432 kB (~129 kB gzip)**.
+
+<details>
+<summary><b>📁 Project structure (click to expand)</b></summary>
 
 ```text
 kamal_medical/
 ├── client/                        # React + Vite + TypeScript frontend
 │   ├── src/
-│   │   ├── components/            # Auth guards, MainLayout, ProductCard, admin inventory/catalog UI
+│   │   ├── components/            # Auth guards, MainLayout, ProductCard, admin UI
 │   │   ├── context/               # AuthContext, CartContext
 │   │   ├── hooks/                 # useAuth, useCart
 │   │   ├── lib/                   # env, INR currency & Asia/Kolkata date formatting
 │   │   ├── pages/                 # Customer & lazy-loaded Admin pages
 │   │   ├── services/              # Typed Axios API modules
-│   │   └── types/                 # TypeScript DTO & domain types
-│   └── tests/                     # Client Vitest unit tests (3 tests)
+│   │   └── types/                 # DTO & domain types
+│   └── tests/                     # Client Vitest tests (3)
 ├── server/                        # Express + Mongoose + TypeScript backend
 │   ├── src/
 │   │   ├── config/                # Zod-validated env, MongoDB connection
-│   │   ├── middleware/            # Centralized errorHandler, 404 notFoundHandler
+│   │   ├── middleware/            # errorHandler, notFoundHandler
 │   │   ├── modules/
-│   │   │   ├── auth/              # User model, HTTP-only JWT cookies, RBAC, rate limiting
-│   │   │   ├── categories/        # Category CRUD, unique slug generation, dependency guards
-│   │   │   ├── products/          # Product CRUD, CSV import, public/admin DTO serializers
-│   │   │   ├── uploads/           # Magic-byte validated public product image uploads
-│   │   │   ├── inventory/         # Batches, transactions, alerts, FEFO & fenced restoration
-│   │   │   ├── orders/            # Order model, checkout, customer & admin workflows
-│   │   │   ├── prescriptions/     # Private prescription storage & owner/admin file streaming
-│   │   │   └── settings/          # Singleton StoreSettings model & APIs
+│   │   │   ├── auth/              # User model, JWT cookies, RBAC, rate limiting
+│   │   │   ├── categories/        # CRUD, unique slugs, dependency guards
+│   │   │   ├── products/          # CRUD, CSV import, public/admin DTOs
+│   │   │   ├── uploads/           # Magic-byte validated image uploads
+│   │   │   ├── inventory/         # Batches, ledger, alerts, FEFO & fenced restore
+│   │   │   ├── orders/            # Checkout, customer & admin workflows
+│   │   │   ├── prescriptions/     # Private storage & owner/admin streaming
+│   │   │   └── settings/          # Singleton StoreSettings
 │   │   └── routes/                # Central /api router
-│   ├── scripts/                   # Idempotent 2,400-medicine mock catalog seeder
-│   └── tests/                     # Vitest + Supertest integration suites (12 files, 80 tests)
-└── scripts/                       # Root MERN dev runner (dev-mern.mjs)
+│   ├── scripts/                   # Idempotent 2,400-medicine seeder
+│   └── tests/                     # Vitest + Supertest (12 files, 80 tests)
+└── scripts/                       # Root dev runner (dev-mern.mjs)
 ```
 
----
-
-## Engineering & Problem-Solving Highlights
-
-1. **Concurrency-Safe FEFO Deduction Without Multi-Document ACID Transactions:**
-   - Standalone local MongoDB does not assume replica-set transactions. `deductFefoStockForOrder()` uses conditional atomic `ProductBatchModel.findOneAndUpdate` (`quantityAvailable >= take` and `expiryDate > IST cutoff`) paired with explicit multi-batch compensating rollbacks and `COMPENSATION_FAILED` surfacing.
-2. **Fenced Lease-Based Order Stock Restoration (`orderRestorations`):**
-   - Prevents double restoration on retries or concurrent cancellations by combining the batch `$inc` and an `IN_PROGRESS` ownership lease (`attemptId`, `leaseExpiresAt`) into one atomic MongoDB update, allowing expired-lease takeover without double-incrementing, fencing finalization/rollback on `attemptId`, and enforcing a partial unique index on `ORDER_RESTORE` transactions.
-3. **Zero-Trust Server Pricing & Private Medical File Storage:**
-   - `POST /api/orders` rejects client-supplied prices/totals via `.strict()` Zod schemas and computes all totals, inclusive GST, and delivery fees from MongoDB.
-   - Doctor prescriptions are validated by binary file signatures (JPEG/PNG/WEBP/PDF), saved outside `public/` in `server/storage/prescriptions/`, and streamed only after verifying `userId === req.user.id || req.user.role === "ADMIN"`.
+</details>
 
 ---
 
-## Setup & Installation Instructions
+## 🧠 Engineering Highlights
 
-### Prerequisites
-- **Node.js 20+**
-- **MongoDB 7+ / 8+** running locally (`mongodb://127.0.0.1:27017`)
+<details>
+<summary><b>1. Concurrency-safe FEFO without multi-document transactions</b></summary>
 
-### 1. Install Dependencies
+<br/>
+
+Standalone local MongoDB has no replica-set transactions. `deductFefoStockForOrder()` uses conditional atomic `ProductBatchModel.findOneAndUpdate` (`quantityAvailable >= take` **and** `expiryDate > IST cutoff`) with explicit multi-batch compensating rollbacks and `COMPENSATION_FAILED` surfacing.
+
+</details>
+
+<details>
+<summary><b>2. Fenced, lease-based stock restoration (<code>orderRestorations</code>)</b></summary>
+
+<br/>
+
+Prevents double restoration on retries or concurrent cancellations. The batch `$inc` and an `IN_PROGRESS` ownership lease (`attemptId`, `leaseExpiresAt`) are combined in **one atomic update**. Expired leases can be taken over safely, finalisation and rollback are fenced on `attemptId`, and a partial unique index guards `ORDER_RESTORE` transactions.
+
+</details>
+
+<details>
+<summary><b>3. Zero-trust pricing and private medical files</b></summary>
+
+<br/>
+
+- `POST /api/orders` rejects client-supplied prices and totals through `.strict()` Zod schemas; totals, inclusive GST and delivery fees all come from MongoDB.
+- Prescriptions are validated by binary signature (JPEG/PNG/WEBP/PDF), stored outside `public/` in `server/storage/prescriptions/`, and streamed only after checking `userId === req.user.id || req.user.role === "ADMIN"`.
+
+</details>
+
+---
+
+## 🚀 Setup & Installation
+
+**Prerequisites:** Node.js 20+ and MongoDB 7+/8+ running at `mongodb://127.0.0.1:27017`.
+
+**1. Install dependencies**
 ```powershell
 npm run mern:install
 ```
 
-### 2. Configure Environment Variables
+**2. Configure environment variables**
 ```powershell
 Copy-Item server\.env.example server\.env
 Copy-Item client\.env.example client\.env
 ```
-Generate strong secrets for `COOKIE_SECRET` and `JWT_SECRET` in `server/.env`:
+Generate strong secrets for `server/.env`:
 ```powershell
 node -e "console.log('COOKIE_SECRET=' + require('crypto').randomBytes(32).toString('hex')); console.log('JWT_SECRET=' + require('crypto').randomBytes(32).toString('hex'));"
 ```
-Ensure `server/.env` points to `MONGODB_URI=mongodb://127.0.0.1:27017/kamal_medical_mern` and `client/.env` has `VITE_API_BASE_URL=/api`.
+Make sure `server/.env` has `MONGODB_URI=mongodb://127.0.0.1:27017/kamal_medical_mern` and `client/.env` has `VITE_API_BASE_URL=/api`.
 
-### 3. (Optional) Seed 2,400 Mock Medicines Across 12 Categories
+**3. (Optional) Seed 2,400 mock medicines across 12 categories**
 ```powershell
 npm --prefix server run seed:mock
 ```
 
-### 4. Create an Admin Account
-No default admin credentials are seeded for security. Register an account via `/register`, then promote it in MongoDB (`kamal_medical_mern` → `users`):
+**4. Create an admin account**
+
+No default admin is seeded, for security. Register at `/register`, then promote the user in MongoDB (`kamal_medical_mern` → `users`):
 ```javascript
 db.users.updateOne({ email: "your-email@example.com" }, { $set: { role: "ADMIN" } })
 ```
 
 ---
 
-## Running & Testing the Application
+## 🧪 Running & Testing
 
 ```powershell
-# Start both Express backend (:5000) and Vite React frontend (:5173)
-npm run mern:dev
-
-# Run all automated tests (12 server files / 80 tests + 1 client file / 3 tests = 83 tests)
-npm run mern:test
-
-# Typecheck server and client
-npm run mern:typecheck
-
-# Build production bundles (server tsc + client Vite split build)
-npm run mern:build
+npm run mern:dev        # Express backend (:5000) + Vite frontend (:5173)
+npm run mern:test       # 12 server files / 80 tests + 1 client file / 3 tests = 83 tests
+npm run mern:typecheck  # tsc --noEmit for server and client
+npm run mern:build      # server tsc + client Vite split build
 ```
 
 ---
 
-## API Overview
+## 🔌 API Overview
+
+<details>
+<summary><b>Click to view all endpoints</b></summary>
 
 | Domain | Endpoints | Access |
 | --- | --- | --- |
@@ -187,43 +263,50 @@ npm run mern:build
 | **Admin Prescriptions** | `GET /api/admin/prescriptions`, `PATCH /api/admin/prescriptions/:id` | Admin |
 | **Store Settings** | `GET /api/settings`, `GET /api/admin/settings`, `PATCH /api/admin/settings` | Public read / Admin write |
 
----
-
-## AI Development Experience (Code0 VS Code Extension)
-
-During development, the **Code0 VS Code Extension** was used across architecture planning, security review, concurrency debugging, and verification:
-
-1. **M3 Product Catalogue Architecture & DTO Security:**
-   - *Task:* Design the MERN product and category modules with SKU/slug uniqueness and cost protection.
-   - *How Code0 Helped:* Analyzed schema relationships and highlighted keeping `purchasePrice` out of public responses and isolating batch stock updates from catalog edits.
-   - *Independent Verification:* Verified Mongoose indexes, `toPublicProductDto` vs. `toAdminProductDto` field stripping, and magic-byte upload tests in `server/tests/catalog.test.ts`.
-   - *Outcome:* Clean separation of `categories`, `products`, and `uploads` modules with 7 passing integration tests.
-2. **M5 Order Foundation & Legacy Gap Audit:**
-   - *Task:* Scope minimal `Order` and `StoreSettings` models without importing legacy security flaws.
-   - *How Code0 Helped:* Identified missing ownership checks on unauthenticated order confirmation pages and Rx IDOR risks in legacy logic.
-   - *Independent Verification:* Wrote strict Zod schemas rejecting client-supplied prices/totals and tested ownership guards (`403` for cross-customer access) in `server/tests/orders-api.test.ts`.
-   - *Outcome:* Secure customer-scoped order APIs and singleton `StoreSettings`.
-3. **M5.2 Restoration Idempotency Code Review:**
-   - *Task:* Audit `restoreOrderBatchStock()` for crash windows between stock increments and ledger writes.
-   - *How Code0 Helped:* Flagged that incrementing a batch before inserting the `ORDER_RESTORE` unique record could allow double restoration on a process crash/retry, plus unchecked `matchedCount` during rollback.
-   - *Independent Verification:* Implemented an atomic `ProductBatchModel.findOneAndUpdate` combining `$inc` with an embedded `orderRestorations` marker and added simulated post-crash recovery tests.
-   - *Outcome:* Eliminated double-increment crash windows in M5.2.1.
-4. **M5.2.1 Concurrency & Fencing Stress Review:**
-   - *Task:* Verify concurrent compensation vs. ledger repair in `restoreOrderBatchStock()`.
-   - *How Code0 Helped:* Traced a race where a second request could repair an `ORDER_RESTORE` ledger entry while the first request rolled back its batch increment.
-   - *Independent Verification:* Added `attemptId` + `leaseExpiresAt` ownership leases, fenced expired-lease takeover, post-loop finalization, and `attemptId`-fenced rollback, verified with real MongoDB concurrency tests in `server/tests/inventory-order.test.ts`.
-   - *Outcome:* All 17 FEFO deduction, fencing, and restoration tests pass cleanly.
+</details>
 
 ---
 
-## Known Limitations
+## 🤖 AI Development Experience (Code0)
 
-- **Standalone MongoDB Compensation:** Multi-product order creation and multi-batch FEFO deduction/restoration use atomic per-document updates with compensating rollbacks rather than MongoDB replica-set ACID transactions.
-- **Payment Gateway & Notifications:** Checkout supports `COD` (~15 km delivery) and `STORE_PICKUP` (Takeaway); online payment gateways and automated email/WhatsApp notifications are intentionally deferred.
-- **Frontend UI Testing:** Automated tests cover 80 backend integration/concurrency cases and 3 client utility cases; full interactive React DOM click-through testing is manual.
+The **Code0 VS Code Extension** was used for architecture planning, security review, concurrency debugging and verification.
+
+| Milestone | Task | How Code0 helped | Independent verification | Outcome |
+| --- | --- | --- | --- | --- |
+| **M3** Catalogue & DTO security | Design product/category modules with SKU/slug uniqueness and cost protection | Highlighted keeping `purchasePrice` out of public responses and isolating batch updates from catalog edits | Checked Mongoose indexes, `toPublicProductDto` vs `toAdminProductDto`, magic-byte upload tests in `server/tests/catalog.test.ts` | Clean module separation, 7 passing integration tests |
+| **M5** Order foundation & legacy gap audit | Scope minimal `Order` and `StoreSettings` models without legacy flaws | Found missing ownership checks on order confirmation pages and Rx IDOR risks | Strict Zod schemas rejecting client prices; `403` cross-customer tests in `server/tests/orders-api.test.ts` | Secure customer-scoped order APIs |
+| **M5.2** Restoration idempotency review | Audit `restoreOrderBatchStock()` for crash windows | Flagged double-restore risk if a batch is incremented before the unique `ORDER_RESTORE` insert, plus unchecked `matchedCount` | Atomic `findOneAndUpdate` with embedded `orderRestorations` marker, simulated post-crash recovery tests | Removed double-increment windows (M5.2.1) |
+| **M5.2.1** Concurrency & fencing stress | Verify concurrent compensation vs ledger repair | Traced a race where a second request repaired the ledger while the first rolled back | `attemptId` + `leaseExpiresAt` leases, fenced takeover, real-MongoDB concurrency tests in `server/tests/inventory-order.test.ts` | All 17 FEFO, fencing and restoration tests pass |
 
 ---
 
-## Screenshots
+## ⚠️ Known Limitations
 
-*(Add screenshots of `/shop`, `/checkout`, `/upload-prescription`, `/orders/:id` showing `PACKED`, `/admin/inventory` Alerts, and `/admin/prescriptions` inline preview here before submitting.)*
+- **Standalone MongoDB compensation:** multi-product orders and multi-batch FEFO use atomic per-document updates with compensating rollbacks, not replica-set ACID transactions.
+- **Payments & notifications:** checkout supports `COD` (~15 km) and `STORE_PICKUP`; online payment gateways and email/WhatsApp notifications are intentionally deferred.
+- **Frontend UI testing:** 80 backend integration/concurrency tests and 3 client utility tests; full React click-through testing is manual.
+
+---
+
+## 📸 Screenshots
+
+> Add screenshots (or a GIF) of the pages below before submitting. Tip: record with ScreenToGif and save to `assets/` for an animated preview.
+
+| Page | Screenshot |
+| --- | --- |
+| `/shop` | *(add image)* |
+| `/checkout` | *(add image)* |
+| `/upload-prescription` | *(add image)* |
+| `/orders/:id` showing `PACKED` | *(add image)* |
+| `/admin/inventory` Alerts | *(add image)* |
+| `/admin/prescriptions` inline preview | *(add image)* |
+
+---
+
+<div align="center">
+
+**Built with care by [Prince](https://github.com/princevaya)**
+
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0b1f2a,100:0f766e&height=100&section=footer" width="100%" alt="footer"/>
+
+</div>
