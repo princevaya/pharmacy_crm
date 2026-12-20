@@ -290,16 +290,12 @@ The **Code0 VS Code Extension** was used for architecture planning, security rev
 
 ## 📸 Screenshots
 
-> Add screenshots (or a GIF) of the pages below before submitting. Tip: record with ScreenToGif and save to `assets/` for an animated preview.
-
 | Page | Screenshot |
 | --- | --- |
-| `/shop` | *(add image)* |
-| `/checkout` | *(add image)* |
-| `/upload-prescription` | *(add image)* |
-| `/orders/:id` showing `PACKED` | *(add image)* |
-| `/admin/inventory` Alerts | *(add image)* |
-| `/admin/prescriptions` inline preview | *(add image)* |
+| Storefront (`/shop`) | ![Shop](assets/shop.png) |
+| Checkout (`/checkout`) | ![Checkout](assets/checkout.png) |
+| Upload Prescription (`/upload-prescription`) | ![Upload Prescription](assets/upload.png) |
+| Order Tracking & Takeaway `PACKED` (`/orders/:id`) | ![Order](assets/order.png) |
 
 ---
 
